@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Korpi GP | Astra Simulation 2.0</title>
+<meta name="claude:search" content="Browser racing game: a forest Grand Prix track with AI rivals, obstacle races, knockout, time trials and a garage where prize money buys faster cars">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Race track"></canvas>
+<script>
+window.__korpiStage="initializing scripts";window.__korpiFailed=false;
+window.__korpiError=function(err){if(window.__korpiFailed)return;window.__korpiFailed=true;const panel=document.getElementById('startup-error');if(!panel)return;panel.hidden=false;document.getElementById('startup-detail').textContent=window.__korpiStage+": "+String(err&&err.message||err||"Unknown graphics error");document.getElementById('load').classList.remove('gone');document.getElementById('load').hidden=false;const b=document.getElementById('again');if(b)b.hidden=false;};
+window.addEventListener('error',e=>{if(e.error||e.message)window.__korpiError(e.error||e.message);});
+window.addEventListener('unhandledrejection',e=>window.__korpiError(e.reason));
+</script>
+<div id="shade"></div>
+
+<div id="raceops-rain" hidden></div><div id="hud" hidden>
+<div id="crash-alert" hidden>CONTACT</div>
+<div id="sim-cockpit" hidden><div class="leds" id="sim-leds"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="metrics"><div><strong id="sim-gear">1</strong><span>GEAR</span></div><div><strong id="sim-speed">0</strong><span>KM/H</span></div><div><strong id="sim-rpm">0</strong><span>RPM</span></div><div><strong id="sim-delta">—</strong><span>LAP DELTA</span></div></div><div class="pedals"><i><b id="sim-throttle"></b></i><i><b id="sim-brake"></b></i></div></div><section id="raceops-hud" hidden><div class="ro-head"><span>RACE CONTROL</span><span id="raceops-penalty"></span></div><div id="raceops-weather"></div><div id="sim-rain-detail"></div><div id="sim-flag"></div><div id="raceops-sectors"></div><div id="raceops-best"></div><div id="raceops-service"></div><div id="raceops-msg"></div><div id="raceops-controls"><button id="ro-request">Service K</button><button id="ro-next">Tyre T</button></div></section>
+  <div class="clock"><p class="place"><b id="pos">1</b><span id="of">/6</span></p><p id="lap">Lap 1 of 3</p><output id="time">0:00.0</output><ol id="board" aria-label="Running order"></ol></div>
+  <svg id="map" viewBox="0 0 100 100" aria-hidden="true"><path id="route"/><g id="dots"></g><circle id="dot" r="3.2"/></svg>
+  <div class="dash">
+    <div class="revs"><i id="revs"></i></div>
+    <p class="read"><b id="gear">1</b><span id="speed">0</span><small>km/h</small></p>
+  </div>
+  <div id="mfd" hidden><p class="t"><span id="m-tyre"></span></p><div class="w"><b id="m-w0"></b><b id="m-w1"></b><b id="m-w2"></b><b id="m-w3"></b></div><p id="m-life"></p><div id="m-ers"><i><u id="m-soc"></u></i><p id="m-mode"></p></div><p id="m-fuel"></p><p id="m-eng"></p><p id="m-bias"></p><p id="m-dmg"></p></div>
+  <p id="drs" hidden>DRS</p><p id="tow"></p>
+  <p id="call" role="status"></p>
+  <p id="hint" role="status"></p>
+</div>
+<canvas id="tele" hidden aria-label="Physics overlay"></canvas>
+<div id="lights" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+
+<div id="touch" hidden>
+  <div class="steer"><button data-k="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button data-k="right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div>
+  <div class="pedals"><button data-k="hand">Drift</button><button data-k="brake">Brake</button><button data-k="gas">Gas</button></div>
+</div>
+<div id="bar" hidden><button id="b-cam">Camera</button><button id="b-reset">Recover</button><button id="b-pause">Pause</button></div>
+
+<main id="title" class="sheet" hidden>
+  <h1>Korpi GP<span>ASTRA MOTORSPORT</span></h1>
+  <p id="best" class="best"></p>
+  <fieldset id="modes"><legend>Mode</legend></fieldset>
+<div id="raceops-config" hidden><label>Weather <select id="ro-weather"><option value="change">Evolving weather</option><option value="dry">Dry</option><option value="wet">Wet</option></select></label><label>Start tyres <select id="ro-tyre"><option value="medium">Medium</option><option value="soft">Soft</option><option value="hard">Hard</option><option value="inter">Intermediate</option><option value="wet">Full wet</option></select></label></div>
+<div id="career-preview" hidden></div><p id="career-summary" hidden></p>
+  <div class="row"><button id="b-start" class="main">Race</button><button id="b-garage">Garage</button><label class="pick">Handling <select id="h-sel"><option value="arcade">Arcade</option><option value="sport">Sport</option><option value="sim">Simulation</option><option value="pro">Unassisted / manual</option></select></label><label class="pick">Rivals <select id="d-sel"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label><button id="b-photo">Photo mode</button><button id="b-fx">Settings</button></div>
+  <p class="keys"><kbd>K</kbd> request service · <kbd>T</kbd> next tyre · <kbd>B</kbd> overtake (hybrid cars). <kbd>Arrows</kbd> or <kbd>WASD</kbd> drive, <kbd>Space</kbd> handbrake, <kbd>F</kbd> DRS, <kbd>B</kbd> battery boost, <kbd>C</kbd> camera, <kbd>R</kbd> recover, <kbd>Esc</kbd> pause. Gamepads work too.</p>
+</main>
+
+<section id="garage" class="sheet" hidden aria-label="Garage">
+  <p id="g-money" class="best"></p>
+  <h2 id="g-name"></h2>
+  <p id="g-about" class="lead"></p>
+  <p id="g-facts" class="best"></p>
+  <ul id="g-stats"></ul>
+  <div id="g-paint" role="group" aria-label="Paint"></div>
+  <p id="g-note" class="best" role="status"></p>
+  <div class="row"><button id="g-prev">Previous</button><button id="g-next">Next</button><button id="g-setup">Setup</button><button id="g-buy" class="main">Buy</button><button id="g-back">Back</button></div>
+</section>
+
+<section id="setup" hidden aria-label="Car setup">
+  <header><h2 id="su-name">Setup</h2><p id="su-regs"></p></header>
+  <div id="su-list"></div>
+  <aside><ul id="su-est"></ul><p class="k">Estimates, compared with the standard setup</p>
+    <label class="pick">Start from <select id="su-preset"></select></label>
+    <div class="row"><button id="su-save" class="main">Save</button><button id="su-back">Back</button></div>
+    <label class="k" for="su-text">Share a setup</label><textarea id="su-text" rows="3" spellcheck="false"></textarea>
+    <div class="row"><button id="su-out">Copy out</button><button id="su-in">Load in</button></div>
+    <p id="su-note" class="k" role="status"></p></aside>
+</section>
+
+<section id="pause" class="sheet" hidden aria-label="Paused">
+  <h2>Paused</h2>
+  <div class="row"><button id="p-go" class="main">Keep driving</button><button id="p-again">Restart race</button><button id="p-photo">Photo mode</button><button id="p-data">Telemetry lab</button><button id="p-fx">Effects and settings</button><button id="p-quit">Back to start</button></div>
+</section>
+
+<section id="result" class="sheet" hidden aria-label="Race result">
+  <h2 id="r-head">Finished</h2>
+  <p id="r-time" class="big"></p>
+  <table id="r-splits"></table>
+  <p id="r-note" class="lead"></p><div id="raceops-result" hidden><p id="ro-summary"></p><canvas id="raceops-chart"></canvas><button id="ro-export">Export telemetry CSV</button><button id="r-data">Telemetry lab</button></div>
+  <div class="row"><button id="r-again" class="main">Race again</button><button id="r-garage">Garage</button><button id="r-quit">Back to start</button></div>
+</section>
+
+<aside id="panel" hidden aria-label="Effects and settings">
+  <header><h2>Effects and settings</h2><button id="x-close">Close</button></header>
+  <div class="opts">
+    <label>Quality <select id="q-sel"><option value="auto">Automatic</option><option value="max">Maximum resolution</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+    <label>Gears <select id="s-gears"><option value="auto">Automatic</option><option value="manual">Manual, E up and Q down</option></select></label>
+    <label>Wings <select id="s-wing"><option value="0">Low, faster on straights</option><option value="1">Balanced</option><option value="2">High, more grip in corners</option></select></label>
+    <label>Tyres <select id="s-tyre"><option value="soft">Soft</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="inter">Intermediate</option><option value="wet">Full wet</option></select></label>
+    <label>Tyre wear <select id="s-wear"><option value="1">Normal</option><option value="3">Three times faster</option><option value="8">Eight times faster</option></select></label>
+    <label>Fuel <select id="s-fuel"><option value="race">Enough for the race</option><option value="full">Full tank, heavy</option></select></label>
+    <label class="sw"><input type="checkbox" id="s-ers"><span></span>Manage the battery for me</label>
+    <label>DRS rule <select id="s-drs"><option value="free">Any straight</option><option value="rule">Within one second of the car ahead</option></select></label>
+    <label class="sw"><input type="checkbox" id="s-rules"><span></span>Follow the rulebook, Simulation: no banned aids</label>
+    <label class="sw"><input type="checkbox" id="s-damage"><span></span>Damage, Simulation</label>
+    <label>Clutch <select id="s-clutch"><option value="auto">Automatic</option><option value="manual">Manual, left Shift</option></select></label>
+    <label class="sw"><input type="checkbox" id="s-abs"><span></span>Anti-lock brakes, Simulation</label>
+    <label class="sw"><input type="checkbox" id="s-tc"><span></span>Traction control, Simulation</label>
+    <label class="sw"><input type="checkbox" id="s-limit"><span></span>Keyboard filter, softer pedals and steering at speed</label>
+    <label class="sw"><input type="checkbox" id="s-overlay"><span></span>Physics overlay, O key. Sport and Simulation</label>
+    <label class="sw"><input type="checkbox" id="s-help"><span></span>Driving help, steers and brakes for you. Arcade only</label>
+    <label class="sw"><input type="checkbox" id="s-sound" checked><span></span>Sound</label>
+  </div>
+  <p class="sub">Switch an effect off to see what it adds. "Look" shows its raw layer.</p>
+  <ul id="fx"></ul>
+  <button id="x-hold">Hold to see it with everything off</button>
+  <label class="code">Race number <input id="s-num" type="number" min="1" max="99" inputmode="numeric"></label>
+  <label class="code">Garage code <input id="s-code" type="text" autocomplete="off" spellcheck="false" maxlength="24"></label><p id="code-note" class="stats" role="status"></p>
+  <p id="stats" class="stats"></p>
+</aside>
+
+<div id="photo" hidden>
+  <p class="keys">Drag to orbit, scroll to move closer.</p>
+  <label>Lens <input id="ph-fov" type="range" min="12" max="85" value="38"></label>
+  <label>Blur <input id="ph-ap" type="range" min="0" max="26" value="7"></label>
+  <label>Light <input id="ph-ex" type="range" min="-15" max="15" value="0"></label>
+  <button id="ph-done" class="main">Done</button>
+</div>
+
+<section id="telemetry-lab" hidden><header><h2>Race engineering · Telemetry</h2><button id="lab-close">Close</button></header><div class="actions"><label>Lap <select id="lab-lap"></select></label><label>Reference <select id="lab-reference"></select></label><button id="lab-export">Export full session CSV</button><span class="legend" id="lab-info"></span></div><div class="grid2"><canvas id="lab-speed" width="600" height="210"></canvas><canvas id="lab-pedals" width="600" height="210"></canvas><canvas id="lab-tyres" width="600" height="210"></canvas><canvas id="lab-loads" width="600" height="210"></canvas></div></section>
+<div id="load"><h1>Korpi GP</h1><div class="track"><i id="prog"></i></div><p id="step">Starting up</p><button id="again" hidden>Reload</button><section id="startup-error" hidden><h2>Simulator startup interrupted</h2><p id="startup-detail"></p><button onclick="location.href=location.pathname+'?safe=1'">Launch compatibility graphics</button><p>Use an updated Chrome or Edge browser with hardware acceleration enabled. Download the HTML and open it outside the chat preview if WebGL is blocked.</p><button onclick="navigator.clipboard?.writeText(document.getElementById('startup-detail').textContent)">Copy error details</button></section></div>
+
+<script src="js/core.js"></script>
+<script src="js/glsl.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/render.js"></script>
+<script src="js/vegetation.js"></script>
+<script src="js/water.js"></script>
+<script src="js/people.js"></script>
+<script src="js/platforms.js"></script>
+<script src="js/carmodel.js"></script>
+<script src="js/systems.js"></script>
+<script src="js/dynamics.js"></script>
+<script src="js/car.js"></script>
+<script src="js/driver.js"></script>
+<script src="js/rivals.js"></script>
+<script src="js/raceops.js"></script>
+<script src="js/props.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
