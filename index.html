@@ -91,7 +91,8 @@ window.addEventListener('unhandledrejection',e=>window.__korpiError(e.reason));
 <aside id="panel" hidden aria-label="Effects and settings">
   <header><h2>Effects and settings</h2><button id="x-close">Close</button></header>
   <div class="opts">
-    <label>Quality <select id="q-sel"><option value="auto">Automatic</option><option value="max">Maximum resolution</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+    <label>Quality <select id="q-sel"><option value="light">Light (default)</option><option value="auto">Automatic</option><option value="max">Maximum resolution</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+    <p>Anything above Light can freeze some Intel Macs, so save your work first. Reload the game after changing this to get matching textures.</p>
     <label>Gears <select id="s-gears"><option value="auto">Automatic</option><option value="manual">Manual, E up and Q down</option></select></label>
     <label>Wings <select id="s-wing"><option value="0">Low, faster on straights</option><option value="1">Balanced</option><option value="2">High, more grip in corners</option></select></label>
     <label>Tyres <select id="s-tyre"><option value="soft">Soft</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="inter">Intermediate</option><option value="wet">Full wet</option></select></label>

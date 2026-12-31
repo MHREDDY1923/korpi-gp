@@ -8,9 +8,9 @@ A Formula-style racing game that runs in the browser. Plain JavaScript and WebGL
 - **From source:** run `python3 -m http.server` in this folder, then open http://localhost:8000.
 - **GitHub Pages:** in the repository, open Settings, then Pages. Choose "Deploy from a branch", `main` and `/ (root)`.
 
-Needs a browser with WebGL 2. If it struggles to start, add `?safe=1` to the address for lighter graphics.
+Needs a browser with WebGL 2. It starts in light graphics. For more detail, open Effects and settings and change Quality, then reload. If a higher setting stops it from starting, add `?safe=1` to the address to force light graphics.
 
-> **Warning:** the game can freeze or reset the graphics on some Intel Macs (seen on Iris Plus 655). Save your work and keep only one copy open.
+> **Warning:** the game can freeze or reset the graphics on some Intel Macs (seen on Iris Plus 655). Light graphics should lower the risk, but this is not proven. Save your work and keep only one copy open.
 
 ## What's in it
 
